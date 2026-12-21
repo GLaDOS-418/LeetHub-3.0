@@ -491,7 +491,8 @@ function uploadGit(
       }
     })
     .catch(err => {
-      if (err.message === '409') {
+      // 409: stale sha, 422: file exists but no sha sent. Fetch the real sha and retry once.
+      if (err.message === '409' || err.message === '422') {
         return getUpdatedData(
           token,
           hook,
@@ -1499,20 +1500,14 @@ const loader = (leetCode, suffix) => {
       last_language = leetCode.getLanguage();
       
       /* Upload README */
-      const updateReadMe = await chrome.storage.local.get('stats').then(({ stats }) => {
-        const shaExists = stats?.shas?.[problemName]?.['README.md'] !== undefined;
-
-        if (!shaExists) {
-          return uploadGit(
-            btoa(unescape(encodeURIComponent(probStatement))),
-            problemName,
-            'README.md',
-            `Create readme : ${problemName}`,
-            'upload',
-            false,
-          );
-        }
-      });
+      const updateReadMe = uploadGit(
+        btoa(unescape(encodeURIComponent(probStatement))),
+        problemName,
+        'README.md',
+        `Create readme : ${problemName}`,
+        'upload',
+        false,
+      );
 
       /* Upload Notes if any*/
       let notes = leetCode.getNotesIfAny();
